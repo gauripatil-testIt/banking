@@ -18,12 +18,20 @@ public class GlobalExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
+    @ExceptionHandler(DuplicateIdNumberException.class)
+    public ProblemDetail handleDuplicateIdNumber(DuplicateIdNumberException ex) {
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        pd.setProperty("errors", Map.of("idNumber", ex.getMessage()));
+        return pd;
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ProblemDetail handleValidation(MethodArgumentNotValidException ex) {
         Map<String, String> errors = ex.getBindingResult().getFieldErrors().stream()
                 .collect(Collectors.toMap(
                         FieldError::getField,
-                        f -> f.getDefaultMessage() != null ? f.getDefaultMessage() : "invalid"
+                        f -> f.getDefaultMessage() != null ? f.getDefaultMessage() : "invalid",
+                        (first, second) -> first
                 ));
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Validation failed");
         pd.setProperty("errors", errors);
